@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SmartVisa | Intelligent Verification System</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #0f172a; color: white; display: flex; justify-content: center; padding: 40px; }
+        .container { width: 900px; display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .card { background: #1e293b; padding: 25px; border-radius: 12px; border: 1px solid #334155; }
+        h2 { color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 10px; margin-top: 0; }
+        input, select { width: 100%; padding: 12px; margin: 10px 0; background: #334155; border: none; color: white; border-radius: 5px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #3b82f6; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 16px; margin-top: 10px; }
+        button:hover { background: #2563eb; }
+        
+        .log-item { background: #0f172a; padding: 10px; margin-bottom: 5px; border-left: 3px solid #64748b; font-size: 13px; font-family: monospace; }
+        
+        #resultBox { display: none; margin-top: 20px; padding: 15px; border-radius: 8px; text-align: center; }
+        .APPROVED { background: #064e3b; color: #34d399; border: 1px solid #059669; }
+        .REJECTED { background: #450a0a; color: #f87171; border: 1px solid #dc2626; }
+        .FLAGGED { background: #451a03; color: #fbbf24; border: 1px solid #d97706; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <h2>🚀 New Visa Application</h2>
+        <label>Full Name</label>
+        <input type="text" id="fullName" placeholder="Enter Name">
+        
+        <label>Passport Number (Test: A100, B200, C300, D400)</label>
+        <input type="text" id="passport" placeholder="Enter Passport No">
+        
+        <label>Visa Type</label>
+        <select id="visaType">
+            <option>Tourist Visa</option>
+            <option>Student Visa</option>
+            <option>Business Visa</option>
+        </select>
+        
+        <button onclick="submitApp()">Run Verification</button>
+
+        <div id="resultBox"></div>
+    </div>
+
+    <div class="card">
+        <h2>📡 Live System Audit</h2>
+        <div id="logs" style="height: 400px; overflow-y: auto;">
+            Loading logs...
+        </div>
+        <button onclick="loadLogs()" style="background: #475569;">Refresh Logs</button>
+    </div>
+</div>
+
+<script>
+    async function submitApp() {
+        const fullName = document.getElementById('fullName').value;
+        const passport = document.getElementById('passport').value;
+        const visaType = document.getElementById('visaType').value;
+        const resultBox = document.getElementById('resultBox');
+
+        resultBox.style.display = 'block';
+        resultBox.innerHTML = 'Processing DBMS Logic...';
+        resultBox.className = '';
+
+        const res = await fetch('http://localhost:3000/submit-visa', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({fullName, passport, visaType})
+        });
+
+        const data = await res.json();
+        
+        if(data.status === 'success') {
+            const info = data.data;
+            const statusClass = info.status.split(' ')[0]; // APPROVED, REJECTED, FLAGGED
+            
+            resultBox.className = statusClass;
+            resultBox.innerHTML = `
+                <h3>${info.status}</h3>
+                <p>Risk Score: <strong>${info.risk_score}/100</strong> (${info.risk_level})</p>
+                <p style="font-size:12px">${info.remarks}</p>
+            `;
+            loadLogs();
+        } else {
+            resultBox.innerHTML = 'Error: ' + data.msg;
+        }
+    }
+
+    async function loadLogs() {
+        const res = await fetch('http://localhost:3000/audit-logs');
+        const logs = await res.json();
+        const container = document.getElementById('logs');
+        container.innerHTML = '';
+        logs.forEach(log => {
+            container.innerHTML += `
+                <div class="log-item">
+                    <span style="color:#94a3b8">${new Date(log.log_time).toLocaleTimeString()}</span> <br>
+                    ID: ${log.app_id} | ${log.action}
+                </div>`;
+        });
+    }
+
+    loadLogs(); // Start log
+</script>
+
+</body>
+</html>
